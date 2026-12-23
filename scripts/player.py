@@ -11,14 +11,19 @@ class Player():
         self.direction = "right"
         self.mr = False
         self.ml = False
+        self.speed = 6
         self.sy = 0
         self.gravity = 0.74
         self.max_jumps = 2
         self.jumps = 0
-        self.jump_power = -14
+        self.jump_power = -16
         self.in_air = 0
-        self.hp = 1
+        self.hp = 3
+        self.inv = 0
+        self.push = 0
+        self.strike = 0
         self.max_hp = 3
+        self.sped_up = 0
         self.heart = utils.load_image("platformer_metroidvania asset pack v1.01/hud elements/hearts_hud.png",5)
         self.lost_heart = utils.load_image("platformer_metroidvania asset pack v1.01/hud elements/no_hearts_hud.png",5)
         self.state = "idle"
@@ -28,6 +33,8 @@ class Player():
         self.animations["jump down"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_jump_down_anim_strip_3.png",5,3,10)
         self.animations["jump up"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_jump_up_anim_strip_3.png",5,3,10)
         self.animations["double jump"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_jump_double_anim_strip_3.png",5,3,10)
+        self.animations["hit"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_hit_anim_strip_3.png",5,3,10,False)
+        self.animations["strike"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_sword_attack_anim_strip_4.png",5,4,5,False)
     def render(self,screen):
         self.animations[self.state].render(screen,self.x,self.y,self.direction)
         hx = 30
@@ -41,20 +48,45 @@ class Player():
     def update(self):
         self.animations[self.state].update()
         self.in_air+=1
+        if self.sped_up>0:
+            self.speed = 9
+            self.sped_up-=1
+        else:
+            self.speed = 6
+        if self.max_hp < self.hp:
+            self.hp = self.max_hp
         if self.mr == True and self.ml == False:
-            self.x+=6
+            self.x+=self.speed
             self.state = "run"
+            self.col_x()
             self.direction = "right"
-            self.col_x()
         if self.mr == False and self.ml == True:
-            self.x-=6
+            self.x-=self.speed
             self.state = "run"
-            self.direction = "left"
             self.col_x()
+            self.direction = "left"
         if self.mr == True and self.ml == True:
             self.state = "idle"
         if self.mr == False and self.ml == False:
             self.state = "idle"
+        if self.inv>0:
+            self.speed = 0
+            self.inv-=1
+            self.state = "hit"
+        if self.push==0:
+            self.speed = 6
+        if self.push>0:
+            self.x-=10
+            self.y-=10
+            self.push-=1
+        if self.push<0:
+            self.x+=10
+            self.y-=10
+            self.push+=1
+        if self.strike>0:
+            self.state = "strike"
+            self.strike-=1
+            self.speed = 0
         if self.in_air>3:
             if self.sy>0:
                 self.state = "jump down"
@@ -70,10 +102,10 @@ class Player():
         return hb
     def col_x(self):
         self.phb = self.get_hb()
-        self.x_start = self.x//level.tile_size
-        self.y_start = self.y//level.tile_size
-        self.x_end = self.phb.right//level.tile_size+2
-        self.y_end = self.phb.bottom//level.tile_size+2
+        self.x_start = int(self.x//level.tile_size)
+        self.y_start = int(self.y//level.tile_size)
+        self.x_end = int(self.phb.right//level.tile_size+2)
+        self.y_end = int(self.phb.bottom//level.tile_size+2)
         for x in range(self.x_start,self.x_end):
             for y in range(self.y_start,self.y_end):
                 if (x,y) in level.ground_hb:
@@ -114,6 +146,15 @@ class Player():
             self.state = "jump up"
             dust = particles.Dust(self.x+20,self.y+30)
             particles.dusts.append(dust)
+    def back(self,enemy):
+        if self.direction == "right" and enemy.direction == "left":
+            self.push = 15
+        if self.direction == "left" and enemy.direction == "left":
+            self.push = 15
+        if self.direction == "right" and enemy.direction == "right":
+            self.push = 15
+        if self.direction == "left" and enemy.direction == "right":
+            self.push = -15
 def get_pos():
     map = pytmx.load_pygame("tiled/map 1.tmx")
     for x,y, id in map.get_layer_by_name("spawn"):

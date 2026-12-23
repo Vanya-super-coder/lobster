@@ -11,6 +11,7 @@ class Enemy():
         self.ml = False
         self.speed = None
         self.sy = 0
+        self.walled = False
         self.gravity = 0.74
         self.max_jumps = 0
         self.jumps = 0
@@ -20,9 +21,11 @@ class Enemy():
         self.animations = {}
     def render(self,screen):
         self.animations[self.state].render(screen,self.x,self.y,self.direction)
-        pygame.draw.rect(screen,[255,0,0],self.get_hb(),1)
+        #pygame.draw.rect(screen,[255,0,0],self.get_hb(),1)
+        #pygame.draw.rect(screen,[255,255,0],self.get_detection(),1)
     def update(self):
         self.animations[self.state].update()
+        self.walled = False
         if self.mr == True and self.ml == False:
             self.x+=self.speed
             self.state = "run"
@@ -51,6 +54,7 @@ class Enemy():
                 if (x,y) in level.ground_hb:
                     self.hb = level.ground_hb[(x,y)]
                     if self.phb.colliderect(self.hb):
+                        self.walled = True
                         if self.mr == True and self.ml == False:
                             self.phb.right = self.hb.left
                         if self.mr == False and self.ml == True:
@@ -77,24 +81,66 @@ class Enemy():
                             self.phb.top = self.hb.bottom
         self.calibration_y(self.phb)
     def ai(self):
-        self.mr = False
-        self.ml = False
+        pass
+    def get_detection(self):
+        pass
 
 class Slime(Enemy):
     def __init__(self, x, y):
         super().__init__(x, y)
         self.speed = 3
-        self.animations["idle"] = animation.Animations("platformer_metroidvania asset pack v1.01/enemies sprites/slime/slime_idle_anim_strip_5.png",5,5,10)
-        self.animations["run"] = animation.Animations("platformer_metroidvania asset pack v1.01/enemies sprites/slime/slime_walk_anim_strip_15.png",5,15,10)
+        self.mr =False
+        self.animations["idle"] = animation.Animations("platformer_metroidvania asset pack v1.01/enemies sprites/slime/slime_idle_anim_strip_5.png",5,5,5)
+        self.animations["run"] = animation.Animations("platformer_metroidvania asset pack v1.01/enemies sprites/slime/slime_walk_anim_strip_15.png",5,15,5)
     def get_hb(self):
-        return pygame.Rect(self.x,self.y,70,120)
+        if self.state == "run":
+            return pygame.Rect(self.x,self.y,70,120)
+        if self.state == "idle":
+            return pygame.Rect(self.x,self.y+10,70,70)
     def calibration_x(self,phb):
         self.x = phb.x
     def calibration_y(self,phb):
-        self.y = phb.y
+        if self.state == "idle":
+            self.y = phb.y-10
+        if self.state == "run":
+            self.y = phb.y
+    def ai(self):
+        pass
+    def get_detection(self):
+        if self.direction == "right":
+            return pygame.Rect(self.x-390,self.y,390,130)
+        if self.direction == "left":
+            return pygame.Rect(self.x+390,self.y,-390,130)
 enemies = []
 def load_enemies():
     map = pytmx.load_pygame("tiled/map 1.tmx")
     for x,y,id in map.get_layer_by_name("slimes"):
         if id!=0:
+
             enemies.append(Slime(int(x*32*2.5),int(y*32*2.5)))
+    for x,y,id in map.get_layer_by_name("mushroom"):
+        if id!=0:
+    
+            enemies.append(Mushroom(int(x*32*2.5),int(y*32*2.5)))
+class Mushroom(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y)
+        self.speed = 7
+        self.ml = True
+        self.walled = False
+        self.state = "run"
+        self.animations["crushed"] = animation.Animations("platformer_metroidvania asset pack v1.01/enemies sprites/mushroom/mushroom_crushed_anim_strip_6.png",5,6,5)
+        self.animations["run"] = animation.Animations("platformer_metroidvania asset pack v1.01/enemies sprites/mushroom/mushroom_walk_anim_strip_8.png",5,8,5)
+    def get_hb(self):
+        return pygame.Rect(self.x,self.y+5,76,76)
+    def calibration_x(self,phb):
+        self.x = phb.x
+    def calibration_y(self,phb):
+        self.y = phb.y-5
+    def ai(self):
+        if self.walled == True and self.mr == True and self.ml == False:
+            self.mr = False
+            self.ml = True
+        elif self.walled == True and self.mr == False and self.ml == True:
+            self.mr = True
+            self.ml = False 
