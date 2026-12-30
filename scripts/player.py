@@ -34,9 +34,14 @@ class Player():
         self.animations["jump up"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_jump_up_anim_strip_3.png",5,3,10)
         self.animations["double jump"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_jump_double_anim_strip_3.png",5,3,10)
         self.animations["hit"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_hit_anim_strip_3.png",5,3,10,False)
-        self.animations["strike"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_sword_attack_anim_strip_4.png",5,4,5,False)
+        self.animations["strike"] = animation.Animations("platformer_metroidvania asset pack v1.01/herochar sprites(new)/herochar_sword_attack_anim_strip_4.png",5,4,3,False)
     def render(self,screen):
-        self.animations[self.state].render(screen,self.x,self.y,self.direction)
+        if self.state != "strike":
+            self.animations[self.state].render(screen,self.x,self.y,self.direction)
+        if self.state == "strike" and self.direction == "left":
+            self.animations[self.state].render(screen,self.x-75,self.y,self.direction)
+        if self.state == "strike" and self.direction == "right":
+                     self.animations[self.state].render(screen,self.x,self.y,self.direction)   
         hx = 30
         for i in range(self.hp):
             screen.blit(self.heart,[hx,50])
@@ -48,10 +53,13 @@ class Player():
     def update(self):
         self.animations[self.state].update()
         self.in_air+=1
-        if self.sped_up>0:
+        if self.sped_up>0 and self.state != "strike" and self.state != "hit":
             self.speed = 9
             self.sped_up-=1
-        else:
+        elif self.sped_up>0 and (self.state == "strike" or self.state == "hit"):
+            self.speed = 6.5
+            self.sped_up-=1
+        elif self.state != "strike" and self.state != "hit":
             self.speed = 6
         if self.max_hp < self.hp:
             self.hp = self.max_hp
@@ -86,7 +94,11 @@ class Player():
         if self.strike>0:
             self.state = "strike"
             self.strike-=1
-            self.speed = 0
+            self.speed = 3.5
+            if self.direction == "right":
+                self.direction = "right"
+            if self.direction == "left":
+                self.direction = "left"
         if self.in_air>3:
             if self.sy>0:
                 self.state = "jump down"
@@ -111,9 +123,9 @@ class Player():
                 if (x,y) in level.ground_hb:
                     self.hb = level.ground_hb[(x,y)]
                     if self.phb.colliderect(self.hb):
-                        if self.mr == True and self.ml == False:
+                        if self.push == 0 and self.mr == True and self.ml == False or self.push>0:
                             self.phb.right = self.hb.left
-                        if self.mr == False and self.ml == True:
+                        if self.push == 0 and self.mr == False and self.ml == True or self.push<0:
                             self.phb.left = self.hb.right
         self.x = self.phb.x-17
 
@@ -155,6 +167,15 @@ class Player():
             self.push = 15
         if self.direction == "left" and enemy.direction == "right":
             self.push = -15
+    def tback(self,trap):
+        if trap.animation.anim_i<7:
+            self.push = -30
+        if trap.animation.anim_i<16 and trap.animation.anim_i > 6:
+            self.push = 30
+        if trap.animation.anim_i<=18 and trap.animation.anim_i>15:
+            self.push = -30
+        
+
 def get_pos():
     map = pytmx.load_pygame("tiled/map 1.tmx")
     for x,y, id in map.get_layer_by_name("spawn"):

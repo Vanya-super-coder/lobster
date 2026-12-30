@@ -47,7 +47,7 @@ while True:
         n.update()
     for n in traps.traps:
         n.render(screen)
-        n.update(players.phb,players)
+        n.update(players.phb,players,enemy.enemies)
     inventory.render(screen)
     events = pygame.event.get()
     for i in events:
@@ -59,13 +59,14 @@ while True:
             if i.key == setting.keybind_space:
                 players.jump()
             if i.key == setting.keybind_r_ctrl:
-                players.strike = 20
+                players.strike = 12
             if i.key == setting.keybind_tab:
                 inventory.next()
             if i.key == setting.keybind_g:
                 inventory.potions[inventory.current].use(players)
             if i.key == pygame.K_F1:
-                enemy.enemies[0].mr = not enemy.enemies[0].mr
+                enemy.enemies[1].mr = True
+                enemy.enemies[1].ml = False
         if i.type == pygame.KEYUP:
             if i.key == setting.keybind_mr:
                 players.mr = False

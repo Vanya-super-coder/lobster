@@ -18,7 +18,7 @@ def __init__():
     ]
     potion_cap = 3
     hohma = {
-        "hp_potion":1,"antidote":0,"apple":2
+        "hp_potion":1,"antidote":1,"apple":2
     }
 
 def render(screen):
